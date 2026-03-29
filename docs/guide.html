@@ -1,0 +1,649 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>ClearPulse — AI Application Monitoring</title>
+  <style>
+    @import url('https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700;800&family=JetBrains+Mono:wght@400;500;600&display=swap');
+
+    :root {
+      --bg: #0a0a0f;
+      --bg-card: #12121a;
+      --bg-code: #0d0d14;
+      --border: #1e1e2e;
+      --text: #e4e4e7;
+      --text-sec: #8b8b9e;
+      --text-dim: #5a5a6e;
+      --accent: #6366f1;
+      --accent-lt: #818cf8;
+      --green: #10b981;
+      --amber: #f59e0b;
+      --red: #ef4444;
+      --cyan: #06b6d4;
+    }
+    * { margin: 0; padding: 0; box-sizing: border-box; }
+    body { font-family: 'Inter', -apple-system, sans-serif; background: var(--bg); color: var(--text); line-height: 1.7; -webkit-font-smoothing: antialiased; }
+
+    /* Sidebar */
+    .sidebar { position: fixed; top: 0; left: 0; width: 260px; height: 100vh; background: var(--bg-card); border-right: 1px solid var(--border); overflow-y: auto; padding: 24px 0; z-index: 10; }
+    .sidebar-logo { padding: 0 24px 20px; border-bottom: 1px solid var(--border); margin-bottom: 16px; }
+    .sidebar-logo h1 { font-size: 20px; font-weight: 800; background: linear-gradient(135deg, #6366f1, #8b5cf6); -webkit-background-clip: text; -webkit-text-fill-color: transparent; }
+    .sidebar-logo span { font-size: 11px; color: var(--text-dim); text-transform: uppercase; letter-spacing: 1.5px; }
+    .sidebar nav a { display: block; padding: 7px 24px; color: var(--text-sec); text-decoration: none; font-size: 13px; font-weight: 500; border-left: 3px solid transparent; transition: all 0.15s; }
+    .sidebar nav a:hover { color: var(--accent-lt); background: rgba(99,102,241,0.06); border-left-color: var(--accent); }
+    .sidebar nav .section-title { padding: 14px 24px 5px; font-size: 10px; font-weight: 700; color: var(--text-dim); text-transform: uppercase; letter-spacing: 1.5px; }
+
+    .main { margin-left: 260px; max-width: 880px; padding: 48px 48px 120px; }
+
+    h1 { font-size: 34px; font-weight: 800; margin-bottom: 10px; }
+    h2 { font-size: 24px; font-weight: 700; margin: 52px 0 18px; padding-bottom: 10px; border-bottom: 1px solid var(--border); }
+    h3 { font-size: 18px; font-weight: 600; margin: 32px 0 12px; }
+    h4 { font-size: 14px; font-weight: 600; margin: 20px 0 8px; color: var(--text-sec); }
+    p { margin: 0 0 14px; color: var(--text-sec); font-size: 14.5px; }
+    strong { color: var(--text); }
+    ul, ol { margin: 6px 0 18px 24px; color: var(--text-sec); }
+    li { margin-bottom: 5px; font-size: 14px; }
+    hr { border: none; border-top: 1px solid var(--border); margin: 44px 0; }
+
+    /* Hero */
+    .hero { background: linear-gradient(135deg, rgba(99,102,241,0.1), rgba(139,92,246,0.04)); border: 1px solid rgba(99,102,241,0.15); border-radius: 18px; padding: 36px; margin-bottom: 36px; position: relative; overflow: hidden; }
+    .hero::after { content: ''; position: absolute; width: 280px; height: 280px; background: radial-gradient(circle, rgba(99,102,241,0.08), transparent 70%); top: -80px; right: -60px; border-radius: 50%; }
+    .hero h1 { font-size: 36px; }
+    .hero p { font-size: 16px; max-width: 580px; }
+    .hero-badges { display: flex; gap: 8px; margin-top: 16px; flex-wrap: wrap; }
+    .hero-badge { padding: 5px 14px; border-radius: 20px; font-size: 12px; font-weight: 600; }
+    .hero-badge.purple { background: rgba(99,102,241,0.15); color: #818cf8; }
+    .hero-badge.green { background: rgba(16,185,129,0.15); color: #34d399; }
+    .hero-badge.amber { background: rgba(245,158,11,0.15); color: #fbbf24; }
+    .hero-badge.cyan { background: rgba(6,182,212,0.15); color: #22d3ee; }
+
+    /* Code */
+    pre { background: var(--bg-code); border: 1px solid var(--border); border-radius: 10px; padding: 18px 22px; overflow-x: auto; margin: 12px 0 20px; font-family: 'JetBrains Mono', monospace; font-size: 12.5px; line-height: 1.6; color: #c4c4d4; }
+    code { font-family: 'JetBrains Mono', monospace; font-size: 12px; background: rgba(99,102,241,0.1); color: var(--accent-lt); padding: 2px 7px; border-radius: 4px; }
+    pre code { background: none; padding: 0; color: inherit; }
+    .code-label { display: inline-block; padding: 2px 10px; border-radius: 6px 6px 0 0; font-size: 10px; font-weight: 600; text-transform: uppercase; letter-spacing: 0.5px; margin-bottom: -1px; }
+    .code-label.html { background: #e44d26; color: white; }
+    .code-label.bash { background: #3e3e3e; color: #9e9e9e; }
+    .code-label.python { background: #306998; color: #ffd43b; }
+    .code-label.javascript { background: #f7df1e; color: #323330; }
+    .code-label.curl { background: #073551; color: #00d4ff; }
+
+    /* Tables */
+    table { width: 100%; border-collapse: collapse; margin: 12px 0 24px; font-size: 13px; }
+    th { background: rgba(99,102,241,0.08); color: var(--text-sec); font-weight: 600; font-size: 11px; text-transform: uppercase; letter-spacing: 0.5px; padding: 9px 14px; text-align: left; border-bottom: 1px solid var(--border); }
+    td { padding: 9px 14px; border-bottom: 1px solid rgba(30,30,46,0.5); color: var(--text-sec); }
+    tr:hover td { background: rgba(99,102,241,0.03); }
+
+    /* Cards */
+    .card-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 14px; margin: 16px 0 24px; }
+    .card-grid.three { grid-template-columns: 1fr 1fr 1fr; }
+    .card { background: var(--bg-card); border: 1px solid var(--border); border-radius: 12px; padding: 22px; transition: all 0.2s; }
+    .card:hover { border-color: rgba(99,102,241,0.2); }
+    .card h4 { margin: 0 0 6px; color: var(--text); font-size: 14px; }
+    .card p { margin: 0; font-size: 12.5px; color: var(--text-dim); }
+    .card .icon { width: 36px; height: 36px; border-radius: 9px; display: flex; align-items: center; justify-content: center; font-size: 16px; margin-bottom: 12px; }
+    .card .icon.purple { background: rgba(99,102,241,0.15); color: #818cf8; }
+    .card .icon.green { background: rgba(16,185,129,0.15); color: #34d399; }
+    .card .icon.amber { background: rgba(245,158,11,0.15); color: #fbbf24; }
+    .card .icon.red { background: rgba(239,68,68,0.15); color: #f87171; }
+    .card .icon.cyan { background: rgba(6,182,212,0.15); color: #22d3ee; }
+    .card .icon.pink { background: rgba(236,72,153,0.15); color: #f472b6; }
+
+    .badge { display: inline-block; padding: 2px 10px; border-radius: 20px; font-size: 11px; font-weight: 600; }
+    .badge.get { background: rgba(16,185,129,0.15); color: #34d399; }
+    .badge.post { background: rgba(99,102,241,0.15); color: #818cf8; }
+    .badge.patch { background: rgba(245,158,11,0.15); color: #fbbf24; }
+    .badge.delete { background: rgba(239,68,68,0.15); color: #f87171; }
+
+    .callout { border-radius: 10px; padding: 14px 18px; margin: 14px 0 22px; font-size: 13.5px; display: flex; gap: 10px; align-items: flex-start; }
+    .callout.info { background: rgba(99,102,241,0.08); border: 1px solid rgba(99,102,241,0.15); }
+    .callout.success { background: rgba(16,185,129,0.08); border: 1px solid rgba(16,185,129,0.15); }
+    .callout.warning { background: rgba(245,158,11,0.08); border: 1px solid rgba(245,158,11,0.15); }
+    .callout .ic { font-size: 16px; flex-shrink: 0; margin-top: 2px; }
+
+    .diagram { background: var(--bg-code); border: 1px solid var(--border); border-radius: 10px; padding: 28px; margin: 16px 0 24px; font-family: 'JetBrains Mono', monospace; font-size: 12.5px; line-height: 1.5; white-space: pre; overflow-x: auto; color: var(--text-sec); }
+
+    .step-num { display: inline-flex; align-items: center; justify-content: center; width: 28px; height: 28px; border-radius: 50%; background: var(--accent); color: white; font-size: 13px; font-weight: 700; margin-right: 10px; flex-shrink: 0; }
+
+    @media (max-width: 900px) {
+      .sidebar { display: none; }
+      .main { margin-left: 0; padding: 20px; }
+      .card-grid, .card-grid.three { grid-template-columns: 1fr; }
+    }
+  </style>
+</head>
+<body>
+
+<div class="sidebar">
+  <div class="sidebar-logo">
+    <h1>ClearPulse</h1>
+    <span>Documentation</span>
+  </div>
+  <nav>
+    <div class="section-title">Getting Started</div>
+    <a href="#what-is">What is ClearPulse</a>
+    <a href="#quick-start">Quick Start (3 Steps)</a>
+
+    <div class="section-title">Connect Your App</div>
+    <a href="#script-tag">JavaScript (One Line)</a>
+    <a href="#rest-api">REST API (Any Language)</a>
+    <a href="#python-sdk">Python SDK</a>
+
+    <div class="section-title">What Gets Monitored</div>
+    <a href="#response-tracking">Response Tracking</a>
+    <a href="#latency">Latency &amp; Performance</a>
+    <a href="#data-quality">Input Data Quality</a>
+    <a href="#drift">Distribution Changes</a>
+    <a href="#anomalies">Anomaly Detection</a>
+    <a href="#alerts">Alerts &amp; Rules</a>
+
+    <div class="section-title">Dashboard</div>
+    <a href="#pages">All Pages</a>
+
+    <div class="section-title">Reference</div>
+    <a href="#api">API Reference</a>
+    <a href="#architecture">Architecture</a>
+    <a href="#deployment">Deployment</a>
+  </nav>
+</div>
+
+<div class="main">
+
+  <!-- Hero -->
+  <div class="hero">
+    <h1>ClearPulse</h1>
+    <p>Production monitoring for AI applications. Track every request, response, and issue across your RAG pipelines, AI agents, and inference APIs.</p>
+    <div class="hero-badges">
+      <span class="hero-badge green">One-Line Setup</span>
+      <span class="hero-badge purple">40+ Metrics</span>
+      <span class="hero-badge cyan">RAG &amp; Agent Ready</span>
+      <span class="hero-badge amber">Real-Time Dashboard</span>
+    </div>
+  </div>
+
+  <!-- What is ClearPulse -->
+  <h2 id="what-is">What is ClearPulse</h2>
+  <p>ClearPulse monitors your AI applications in production. It sits between your app and your users, quietly tracking everything:</p>
+
+  <div class="card-grid">
+    <div class="card">
+      <div class="icon purple">&#9632;</div>
+      <h4>What goes in</h4>
+      <p>Every user query, prompt, and input sent to your AI system.</p>
+    </div>
+    <div class="card">
+      <div class="icon green">&#9632;</div>
+      <h4>What comes out</h4>
+      <p>Every response, prediction, retrieval result, and agent action.</p>
+    </div>
+    <div class="card">
+      <div class="icon cyan">&#9632;</div>
+      <h4>How fast</h4>
+      <p>Response times, latency percentiles (P50 through P99), throughput.</p>
+    </div>
+    <div class="card">
+      <div class="icon amber">&#9632;</div>
+      <h4>What went wrong</h4>
+      <p>Anomalies, quality drops, traffic spikes, data issues — detected automatically.</p>
+    </div>
+  </div>
+
+  <h3>Built for</h3>
+  <table>
+    <tr><th>Application Type</th><th>What ClearPulse Tracks</th></tr>
+    <tr><td><strong>RAG Pipelines</strong></td><td>Queries, retrieved documents, generated responses, retrieval latency, response quality over time</td></tr>
+    <tr><td><strong>AI Agents</strong></td><td>Agent inputs, tool calls, final outputs, step latency, action success rates</td></tr>
+    <tr><td><strong>Inference APIs</strong></td><td>Request/response payloads, latency, throughput, output distribution, error rates</td></tr>
+    <tr><td><strong>Chatbots</strong></td><td>User messages, bot responses, response times, conversation quality trends</td></tr>
+    <tr><td><strong>Recommendation Systems</strong></td><td>User context, recommended items, click-through tracking, ranking quality</td></tr>
+    <tr><td><strong>Any AI Endpoint</strong></td><td>Inputs, outputs, latency, volume, anomalies — works with any JSON API</td></tr>
+  </table>
+
+  <hr>
+
+  <!-- Quick Start -->
+  <h2 id="quick-start">Quick Start</h2>
+
+  <h3><span class="step-num">1</span> Start ClearPulse</h3>
+  <span class="code-label bash">Terminal</span>
+  <pre><code>cd clearpulse
+
+# Start the backend
+cd backend && source venv/bin/activate
+uvicorn app.main:app --host 0.0.0.0 --port 8000 &
+
+# Start the dashboard
+cd ../frontend && npm run dev &</code></pre>
+
+  <h3><span class="step-num">2</span> Open the Dashboard</h3>
+  <p>Go to <strong>http://localhost:3000</strong>. No login, no account, no setup.</p>
+
+  <h3><span class="step-num">3</span> Connect Your App</h3>
+  <p>Add one line to your application:</p>
+  <span class="code-label html">HTML</span>
+  <pre><code>&lt;script src="http://localhost:8000/tracker.js" data-model="1"&gt;&lt;/script&gt;</code></pre>
+
+  <div class="callout success">
+    <span class="ic">&#10003;</span>
+    <div><strong>Done.</strong> Every API call from your app is now tracked. Open the dashboard to see data flowing in real-time.</div>
+  </div>
+
+  <hr>
+
+  <!-- Connect Your App -->
+  <h2 id="connect">Connect Your Application</h2>
+
+  <!-- Script Tag -->
+  <h3 id="script-tag">JavaScript — One Line</h3>
+  <p>Works with any web application. React, Vue, Angular, Next.js, plain HTML — anything.</p>
+
+  <span class="code-label html">Add to your HTML</span>
+  <pre><code>&lt;script
+  src="http://localhost:8000/tracker.js"
+  data-model="1"&gt;
+&lt;/script&gt;</code></pre>
+
+  <p>This script automatically watches your API calls. When your app calls an AI endpoint, ClearPulse captures the request, response, and timing.</p>
+
+  <h4>Automatic Detection</h4>
+  <p>The tracker watches for API calls to these URL patterns:</p>
+  <pre><code>/predict   /inference   /score   /classify   /forecast   /recommend   /api/ml   /model/</code></pre>
+
+  <h4>Custom Endpoints</h4>
+  <p>If your AI API uses different URLs, specify them:</p>
+  <span class="code-label html">HTML</span>
+  <pre><code>&lt;script
+  src="http://localhost:8000/tracker.js"
+  data-model="1"
+  data-endpoints="/api/chat,/api/search,/api/generate"&gt;
+&lt;/script&gt;</code></pre>
+
+  <h4>Manual Logging</h4>
+  <p>You can also log directly from your JavaScript code:</p>
+  <span class="code-label javascript">JavaScript</span>
+  <pre><code>// Log a RAG query and response
+ClearPulse.log({
+  inputs: { query: "What is our refund policy?", context: "support" },
+  outputs: { answer: "Refunds are processed within 5 days...", sources: 3 }
+})
+
+// Log an agent action
+ClearPulse.log({
+  inputs: { task: "Book a flight to NYC", user_id: "u-123" },
+  outputs: { action: "search_flights", result: "Found 5 options", steps: 3 }
+})</code></pre>
+
+  <h4>Configuration Options</h4>
+  <table>
+    <tr><th>Attribute</th><th>Required</th><th>Description</th></tr>
+    <tr><td><code>data-model</code></td><td>Yes</td><td>Application ID from the dashboard</td></tr>
+    <tr><td><code>data-endpoints</code></td><td>No</td><td>Comma-separated API paths to watch</td></tr>
+    <tr><td><code>data-debug</code></td><td>No</td><td>Set <code>"true"</code> to see activity in browser console</td></tr>
+    <tr><td><code>data-auto-capture</code></td><td>No</td><td>Set <code>"false"</code> to only use manual logging</td></tr>
+  </table>
+
+  <!-- REST API -->
+  <h3 id="rest-api">REST API — Any Language</h3>
+  <p>Send data directly via HTTP. Works from Python, Java, Go, Node.js, Rust, or any language.</p>
+
+  <span class="code-label curl">cURL</span>
+  <pre><code>curl -X POST http://localhost:8000/api/v1/track/event \
+  -H "Content-Type: application/json" \
+  -d '{
+    "model_id": 1,
+    "input_data": {
+      "query": "How do I reset my password?",
+      "context": "help_center"
+    },
+    "prediction": {
+      "answer": "Go to Settings > Security > Reset Password",
+      "sources": ["doc-142", "doc-89"],
+      "confidence": 0.94
+    },
+    "latency_ms": 320,
+    "segment": "production"
+  }'</code></pre>
+
+  <span class="code-label python">Python — in your FastAPI / Flask app</span>
+  <pre><code>import requests
+
+# After your AI generates a response, log it:
+requests.post("http://localhost:8000/api/v1/track/event", json={
+    "model_id": 1,
+    "input_data": {"query": user_query, "session": session_id},
+    "prediction": {"answer": ai_response, "sources": retrieved_docs},
+    "latency_ms": response_time,
+    "segment": "production",
+})</code></pre>
+
+  <span class="code-label javascript">Node.js</span>
+  <pre><code>// After your AI responds
+await fetch("http://localhost:8000/api/v1/track/event", {
+  method: "POST",
+  headers: { "Content-Type": "application/json" },
+  body: JSON.stringify({
+    model_id: 1,
+    input_data: { query: userQuery, context: sessionContext },
+    prediction: { answer: aiResponse, sources: retrievedDocs },
+    latency_ms: endTime - startTime,
+  })
+})</code></pre>
+
+  <!-- Python SDK -->
+  <h3 id="python-sdk">Python SDK — For Pipelines</h3>
+  <p>If your AI runs in Python (LangChain, LlamaIndex, custom pipelines), use the SDK for richer tracking.</p>
+
+  <span class="code-label bash">Install</span>
+  <pre><code>pip install -e ./sdk</code></pre>
+
+  <span class="code-label python">Python</span>
+  <pre><code>from clearpulse_sdk import ClearPulseClient
+
+cp = ClearPulseClient(base_url="http://localhost:8000")
+
+# Register your application (one time)
+app = cp.create_model(
+    name="support_chatbot",
+    version="2.1",
+    model_type="classification",
+    input_schema={"features": [
+        {"name": "query", "type": "categorical"},
+        {"name": "session_length", "type": "numeric"},
+    ]},
+)
+
+# In your RAG pipeline — log every interaction
+def handle_query(user_query):
+    # Your existing RAG logic
+    docs = retriever.search(user_query)
+    response = llm.generate(user_query, context=docs)
+
+    # Log to ClearPulse (one line)
+    cp.log(
+        model_id=app["id"],
+        inputs={"query": user_query, "session_length": 5},
+        outputs={"answer": response, "sources": len(docs)},
+    )
+
+    return response</code></pre>
+
+  <hr>
+
+  <!-- What Gets Monitored -->
+  <h2 id="monitoring">What Gets Monitored</h2>
+
+  <h3 id="response-tracking">Response Tracking</h3>
+  <p>Every request and response is stored and analyzed. For each interaction, ClearPulse records:</p>
+  <table>
+    <tr><th>Field</th><th>Description</th><th>Example</th></tr>
+    <tr><td>Input</td><td>What the user sent</td><td><code>{"query": "refund policy"}</code></td></tr>
+    <tr><td>Output</td><td>What your AI returned</td><td><code>{"answer": "...", "sources": 3}</code></td></tr>
+    <tr><td>Latency</td><td>How long it took</td><td><code>320ms</code></td></tr>
+    <tr><td>Timestamp</td><td>When it happened</td><td><code>2026-03-29 14:30:00</code></td></tr>
+    <tr><td>Segment</td><td>Environment or group tag</td><td><code>production</code>, <code>staging</code>, <code>A/B-test</code></td></tr>
+  </table>
+
+  <h3 id="latency">Latency &amp; Performance</h3>
+  <p>ClearPulse tracks response time across your entire traffic and breaks it down:</p>
+  <table>
+    <tr><th>Metric</th><th>What It Tells You</th></tr>
+    <tr><td>P50 (Median)</td><td>Typical response time — what most users experience</td></tr>
+    <tr><td>P90</td><td>Slow end — 10% of requests are slower than this</td></tr>
+    <tr><td>P95</td><td>Tail latency — important for SLA compliance</td></tr>
+    <tr><td>P99</td><td>Worst case — catches extreme outliers</td></tr>
+    <tr><td>Throughput</td><td>Requests per hour, with traffic timeseries</td></tr>
+    <tr><td>Latency Distribution</td><td>Histogram showing where response times cluster</td></tr>
+  </table>
+
+  <h3 id="data-quality">Input Data Quality</h3>
+  <p>Automatically checks every incoming request for problems:</p>
+  <table>
+    <tr><th>Check</th><th>What It Catches</th></tr>
+    <tr><td>Missing Fields</td><td>Required input fields that are absent</td></tr>
+    <tr><td>Null Values</td><td>Fields that are present but empty or null</td></tr>
+    <tr><td>Type Mismatches</td><td>A number field receiving text, or vice versa</td></tr>
+    <tr><td>Outliers</td><td>Values far outside the normal range</td></tr>
+    <tr><td>Schema Violations</td><td>Unexpected fields not defined in the application schema</td></tr>
+    <tr><td>Quality Score</td><td>Overall 0-100 score for input data health</td></tr>
+  </table>
+
+  <h3 id="drift">Distribution Changes</h3>
+  <p>Over time, the data your app receives can change. ClearPulse compares current traffic against a baseline to detect shifts:</p>
+  <ul>
+    <li><strong>Input drift</strong> — are users sending different kinds of requests than before?</li>
+    <li><strong>Output drift</strong> — are your AI responses changing in pattern?</li>
+    <li><strong>Volume changes</strong> — sudden traffic spikes or drops</li>
+  </ul>
+  <p>This uses statistical tests (PSI, KS Test, Chi-Squared) applied automatically to each tracked field.</p>
+
+  <h3 id="anomalies">Anomaly Detection</h3>
+  <p>ClearPulse automatically flags issues without you setting any rules:</p>
+  <table>
+    <tr><th>Anomaly</th><th>How It's Detected</th></tr>
+    <tr><td>Latency Spikes</td><td>Response times suddenly jump above the normal range</td></tr>
+    <tr><td>Traffic Drops</td><td>Request volume falls significantly below the average</td></tr>
+    <tr><td>Traffic Spikes</td><td>Sudden increase in volume (potential DDoS or viral event)</td></tr>
+    <tr><td>Output Shifts</td><td>The distribution of AI responses changes unexpectedly</td></tr>
+  </table>
+  <p>Each anomaly gets a severity (warning or critical) and a <strong>health score</strong> (0-100) for quick assessment.</p>
+
+  <h3 id="alerts">Alerts &amp; Rules</h3>
+  <p>Set custom thresholds to get notified when something goes wrong:</p>
+  <pre><code>Example rules:
+  "Latency P95 > 500ms"        → triggers warning
+  "Traffic drops below 50/hr"  → triggers critical alert
+  "Quality score < 80"         → triggers warning</code></pre>
+  <p>Rules can be created, toggled on/off, and managed from the dashboard.</p>
+
+  <hr>
+
+  <!-- Dashboard Pages -->
+  <h2 id="pages">Dashboard Pages</h2>
+
+  <div class="card-grid">
+    <div class="card">
+      <div class="icon purple">&#9632;</div>
+      <h4>Dashboard <code>/</code></h4>
+      <p>Overview: total applications, request volume (24h), active alerts, traffic chart, and recent issues.</p>
+    </div>
+    <div class="card">
+      <div class="icon green">&#9733;</div>
+      <h4>Application Registry <code>/models</code></h4>
+      <p>Register your AI applications. Each has a name, version, input fields, and configuration.</p>
+    </div>
+    <div class="card">
+      <div class="icon cyan">&#9650;</div>
+      <h4>Performance <code>/performance</code></h4>
+      <p>Accuracy and quality metrics. Gauge charts, radar comparisons, and trend history.</p>
+    </div>
+    <div class="card">
+      <div class="icon amber">&#8644;</div>
+      <h4>Drift Detection <code>/drift</code></h4>
+      <p>Tracks how your input and output distributions change over time vs baseline.</p>
+    </div>
+    <div class="card">
+      <div class="icon red">&#9888;</div>
+      <h4>Data Quality <code>/data-quality</code></h4>
+      <p>Input validation: missing fields, nulls, type mismatches, outliers, quality score.</p>
+    </div>
+    <div class="card">
+      <div class="icon pink">&#9881;</div>
+      <h4>Analytics <code>/analytics</code></h4>
+      <p>Latency percentiles, traffic timeseries, output distributions, anomalies, health trends, segments.</p>
+    </div>
+    <div class="card">
+      <div class="icon purple">&#9752;</div>
+      <h4>Explainability <code>/explainability</code></h4>
+      <p>See which input fields have the most impact on your AI's outputs.</p>
+    </div>
+    <div class="card">
+      <div class="icon red">&#9888;</div>
+      <h4>Alerts <code>/alerts</code></h4>
+      <p>Custom rules on any metric. Create, toggle, view triggered events, acknowledge issues.</p>
+    </div>
+    <div class="card">
+      <div class="icon cyan">&#128279;</div>
+      <h4>Connect App <code>/integrate</code></h4>
+      <p>Copy-paste integration code. Select an application, get ready-to-use snippets.</p>
+    </div>
+  </div>
+
+  <hr>
+
+  <!-- API Reference -->
+  <h2 id="api">API Reference</h2>
+  <p>Base URL: <code>http://localhost:8000</code> &mdash; No authentication required.</p>
+
+  <h3>Log Data (Ingestion)</h3>
+  <table>
+    <tr><th>Method</th><th>Endpoint</th><th>Description</th></tr>
+    <tr><td><span class="badge post">POST</span></td><td><code>/api/v1/track/event</code></td><td>Log a single request/response</td></tr>
+    <tr><td><span class="badge post">POST</span></td><td><code>/api/v1/track/batch</code></td><td>Log multiple events at once</td></tr>
+    <tr><td><span class="badge post">POST</span></td><td><code>/api/v1/ingest/actuals</code></td><td>Send ground truth or feedback</td></tr>
+  </table>
+
+  <h3>Applications</h3>
+  <table>
+    <tr><th>Method</th><th>Endpoint</th><th>Description</th></tr>
+    <tr><td><span class="badge post">POST</span></td><td><code>/api/v1/models/</code></td><td>Register a new application</td></tr>
+    <tr><td><span class="badge get">GET</span></td><td><code>/api/v1/models/</code></td><td>List all applications</td></tr>
+    <tr><td><span class="badge get">GET</span></td><td><code>/api/v1/models/{id}</code></td><td>Get application details</td></tr>
+  </table>
+
+  <h3>Analytics</h3>
+  <table>
+    <tr><th>Method</th><th>Endpoint</th><th>Description</th></tr>
+    <tr><td><span class="badge get">GET</span></td><td><code>/api/v1/analytics/latency/{id}</code></td><td>Latency percentiles (P50-P99)</td></tr>
+    <tr><td><span class="badge get">GET</span></td><td><code>/api/v1/analytics/prediction-distribution/{id}</code></td><td>Output distribution</td></tr>
+    <tr><td><span class="badge get">GET</span></td><td><code>/api/v1/analytics/traffic-timeseries/{id}</code></td><td>Request volume over time</td></tr>
+    <tr><td><span class="badge get">GET</span></td><td><code>/api/v1/analytics/segment-analysis/{id}</code></td><td>Breakdown by segment</td></tr>
+    <tr><td><span class="badge get">GET</span></td><td><code>/api/v1/analytics/anomalies/{id}</code></td><td>Auto-detected anomalies</td></tr>
+    <tr><td><span class="badge get">GET</span></td><td><code>/api/v1/analytics/health-trend/{id}</code></td><td>Metric trends over time</td></tr>
+  </table>
+
+  <h3>Quality &amp; Drift</h3>
+  <table>
+    <tr><th>Method</th><th>Endpoint</th><th>Description</th></tr>
+    <tr><td><span class="badge get">GET</span></td><td><code>/api/v1/data-quality/report/{id}</code></td><td>Full data quality report</td></tr>
+    <tr><td><span class="badge post">POST</span></td><td><code>/api/v1/drift/baseline</code></td><td>Upload baseline data</td></tr>
+    <tr><td><span class="badge post">POST</span></td><td><code>/api/v1/drift/compute</code></td><td>Run drift detection</td></tr>
+  </table>
+
+  <h3>Performance &amp; Alerts</h3>
+  <table>
+    <tr><th>Method</th><th>Endpoint</th><th>Description</th></tr>
+    <tr><td><span class="badge post">POST</span></td><td><code>/api/v1/monitoring/performance/compute</code></td><td>Compute quality metrics</td></tr>
+    <tr><td><span class="badge get">GET</span></td><td><code>/api/v1/monitoring/metrics/{id}</code></td><td>Get metric history</td></tr>
+    <tr><td><span class="badge post">POST</span></td><td><code>/api/v1/alerts/rules</code></td><td>Create an alert rule</td></tr>
+    <tr><td><span class="badge get">GET</span></td><td><code>/api/v1/alerts/events</code></td><td>List triggered alerts</td></tr>
+  </table>
+
+  <h3>Other</h3>
+  <table>
+    <tr><th>Method</th><th>Endpoint</th><th>Description</th></tr>
+    <tr><td><span class="badge get">GET</span></td><td><code>/tracker.js</code></td><td>JavaScript tracker (for script tag integration)</td></tr>
+    <tr><td><span class="badge get">GET</span></td><td><code>/demo</code></td><td>Interactive demo application</td></tr>
+    <tr><td><span class="badge get">GET</span></td><td><code>/health</code></td><td>Health check</td></tr>
+    <tr><td><span class="badge get">GET</span></td><td><code>/docs</code></td><td>Interactive API explorer (Swagger)</td></tr>
+  </table>
+
+  <div class="callout info">
+    <span class="ic">&#8505;</span>
+    <div>Most endpoints accept <code>?hours=24</code> to control the time window.</div>
+  </div>
+
+  <hr>
+
+  <!-- Architecture -->
+  <h2 id="architecture">Architecture</h2>
+
+  <div class="diagram">┌──────────────────────────────────────────────────────┐
+│                  Your AI Application                  │
+│  (RAG Pipeline, AI Agent, Chatbot, Inference API)    │
+└──────────────────────┬───────────────────────────────┘
+                       │
+         &lt;script src="tracker.js"&gt;
+             or POST /api/v1/track/event
+                       │
+                       ▼
+┌──────────────────────────────┐     ┌─────────────────┐
+│      ClearPulse Backend       │────▶│    Database      │
+│      FastAPI  ·  Port 8000    │     │    (SQLite)      │
+│                               │     └─────────────────┘
+│  Ingestion · Analytics ·      │
+│  Quality · Drift · Alerts     │
+└──────────────┬───────────────┘
+               │
+               ▼
+┌──────────────────────────────┐
+│      ClearPulse Dashboard     │
+│      React  ·  Port 3000     │
+│                               │
+│  Charts · Tables · Alerts ·  │
+│  Real-time monitoring UI     │
+└──────────────────────────────┘</div>
+
+  <h3>Tech Stack</h3>
+  <div class="card-grid">
+    <div class="card">
+      <h4>Backend</h4>
+      <ul style="margin-left: 14px;">
+        <li>FastAPI (async Python)</li>
+        <li>SQLAlchemy + SQLite</li>
+        <li>NumPy, SciPy (analytics)</li>
+        <li>scikit-learn (metrics)</li>
+      </ul>
+    </div>
+    <div class="card">
+      <h4>Frontend</h4>
+      <ul style="margin-left: 14px;">
+        <li>React 18 + TypeScript</li>
+        <li>Vite (build tool)</li>
+        <li>Ant Design (UI)</li>
+        <li>Recharts (charts)</li>
+      </ul>
+    </div>
+  </div>
+
+  <hr>
+
+  <!-- Deployment -->
+  <h2 id="deployment">Deployment</h2>
+  <h3>Development (Current)</h3>
+  <p>SQLite database, runs locally, no Docker needed.</p>
+
+  <h3>Production</h3>
+  <span class="code-label bash">Terminal</span>
+  <pre><code>docker-compose up --build</code></pre>
+  <p>Starts PostgreSQL, Redis, Backend, Worker, and Frontend in containers.</p>
+
+  <div class="callout warning">
+    <span class="ic">&#9888;</span>
+    <div>Change the <code>SECRET_KEY</code> in <code>backend/.env</code> before deploying to production.</div>
+  </div>
+
+  <hr>
+
+  <h2>Running the Demo</h2>
+  <span class="code-label bash">Terminal</span>
+  <pre><code># Seed sample data
+source backend/venv/bin/activate
+python scripts/demo_seed.py
+
+# Run the full pipeline example
+python examples/sample_ml_app.py
+
+# Open the interactive demo
+open http://localhost:8000/demo
+
+# Open the dashboard
+open http://localhost:3000</code></pre>
+
+  <div style="text-align: center; margin-top: 56px; padding: 32px; color: var(--text-dim); font-size: 12px; border-top: 1px solid var(--border);">
+    ClearPulse &mdash; Production Monitoring for AI Applications
+  </div>
+
+</div>
+</body>
+</html>

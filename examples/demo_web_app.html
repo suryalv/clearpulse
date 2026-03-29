@@ -1,0 +1,208 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Loan Approval App — With ClearPulse Monitoring</title>
+  <style>
+    * { margin: 0; padding: 0; box-sizing: border-box; }
+    body { font-family: 'Inter', system-ui, sans-serif; background: #0f172a; color: #e2e8f0; min-height: 100vh; }
+
+    .header { background: #1e293b; padding: 16px 32px; display: flex; justify-content: space-between; align-items: center; border-bottom: 1px solid #334155; }
+    .header h1 { font-size: 20px; font-weight: 700; }
+    .header .badge { background: #10b981; color: white; font-size: 11px; padding: 4px 12px; border-radius: 20px; font-weight: 600; }
+
+    .container { max-width: 800px; margin: 40px auto; padding: 0 20px; }
+
+    .card { background: #1e293b; border: 1px solid #334155; border-radius: 16px; padding: 32px; margin-bottom: 24px; }
+    .card h2 { font-size: 18px; margin-bottom: 16px; color: #f1f5f9; }
+
+    .form-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 16px; }
+    label { display: block; font-size: 13px; color: #94a3b8; margin-bottom: 6px; font-weight: 500; }
+    input, select { width: 100%; padding: 10px 14px; background: #0f172a; border: 1px solid #334155; border-radius: 8px; color: #e2e8f0; font-size: 14px; }
+    input:focus, select:focus { outline: none; border-color: #6366f1; box-shadow: 0 0 0 3px rgba(99, 102, 241, 0.2); }
+
+    .btn { padding: 12px 32px; background: linear-gradient(135deg, #6366f1, #8b5cf6); color: white; border: none; border-radius: 10px; font-size: 15px; font-weight: 600; cursor: pointer; width: 100%; margin-top: 20px; transition: all 0.2s; }
+    .btn:hover { transform: translateY(-2px); box-shadow: 0 8px 24px rgba(99, 102, 241, 0.3); }
+
+    .result { margin-top: 24px; padding: 24px; border-radius: 12px; text-align: center; display: none; }
+    .result.approved { background: rgba(16, 185, 129, 0.15); border: 1px solid rgba(16, 185, 129, 0.3); }
+    .result.denied { background: rgba(239, 68, 68, 0.15); border: 1px solid rgba(239, 68, 68, 0.3); }
+    .result h3 { font-size: 24px; margin-bottom: 8px; }
+    .result p { color: #94a3b8; }
+
+    .monitor-badge { position: fixed; bottom: 20px; right: 20px; background: #1e293b; border: 1px solid #334155; border-radius: 12px; padding: 12px 20px; display: flex; align-items: center; gap: 10px; font-size: 13px; box-shadow: 0 8px 32px rgba(0,0,0,0.3); }
+    .monitor-badge .dot { width: 8px; height: 8px; border-radius: 50%; background: #10b981; animation: pulse 2s infinite; }
+    @keyframes pulse { 0%, 100% { opacity: 1; } 50% { opacity: 0.5; } }
+
+    .log-panel { max-height: 200px; overflow-y: auto; font-family: monospace; font-size: 12px; color: #64748b; margin-top: 12px; }
+    .log-panel div { padding: 4px 0; border-bottom: 1px solid #1e293b; }
+    .log-panel .success { color: #10b981; }
+    .log-panel .info { color: #6366f1; }
+  </style>
+</head>
+<body>
+
+  <!--
+  ============================================================
+    THIS IS THE ONLY LINE NEEDED TO CONNECT TO CLEARPULSE
+  ============================================================
+  -->
+  <script
+    src="http://localhost:8000/tracker.js"
+    data-token=""
+    data-model="2"
+    data-debug="true">
+  </script>
+
+
+  <div class="header">
+    <h1>🏦 QuickLoan — Loan Approval System</h1>
+    <span class="badge">Monitored by ClearPulse</span>
+  </div>
+
+  <div class="container">
+    <div class="card">
+      <h2>Loan Application Form</h2>
+      <div class="form-grid">
+        <div>
+          <label>Age</label>
+          <input type="number" id="age" value="32" min="18" max="80">
+        </div>
+        <div>
+          <label>Annual Income ($)</label>
+          <input type="number" id="income" value="65000" min="10000" step="1000">
+        </div>
+        <div>
+          <label>Credit Score</label>
+          <input type="number" id="credit_score" value="710" min="300" max="850">
+        </div>
+        <div>
+          <label>Debt-to-Income Ratio</label>
+          <input type="number" id="debt_ratio" value="0.35" min="0" max="1" step="0.05">
+        </div>
+        <div>
+          <label>Years Employed</label>
+          <input type="number" id="employment_years" value="5" min="0" max="40">
+        </div>
+        <div>
+          <label>Loan Amount ($)</label>
+          <input type="number" id="loan_amount" value="25000" min="1000" step="1000">
+        </div>
+        <div>
+          <label>Gender</label>
+          <select id="gender">
+            <option value="male">Male</option>
+            <option value="female">Female</option>
+          </select>
+        </div>
+      </div>
+
+      <button class="btn" onclick="submitApplication()">Submit Application</button>
+
+      <div id="result" class="result">
+        <h3 id="result-text"></h3>
+        <p id="result-detail"></p>
+      </div>
+    </div>
+
+    <div class="card">
+      <h2>ClearPulse Monitoring Log</h2>
+      <p style="color: #64748b; font-size: 13px; margin-bottom: 8px;">
+        Every prediction is automatically sent to ClearPulse. Open
+        <a href="http://localhost:3000" target="_blank" style="color: #6366f1;">the dashboard</a>
+        to see it live.
+      </p>
+      <div id="log-panel" class="log-panel"></div>
+    </div>
+  </div>
+
+  <div class="monitor-badge">
+    <div class="dot"></div>
+    <span>ClearPulse Monitoring Active</span>
+  </div>
+
+  <script>
+    var logPanel = document.getElementById('log-panel');
+    var predictionCount = 0;
+
+    function addLog(msg, cls) {
+      var div = document.createElement('div');
+      div.className = cls || '';
+      div.textContent = new Date().toLocaleTimeString() + ' — ' + msg;
+      logPanel.insertBefore(div, logPanel.firstChild);
+    }
+
+    function simulateMLPrediction(features) {
+      // Simple rule-based "model" (in real app, this calls your ML backend)
+      var score = 0;
+      if (features.credit_score > 650) score += 30;
+      if (features.credit_score > 720) score += 20;
+      if (features.debt_ratio < 0.4) score += 20;
+      if (features.income > 50000) score += 15;
+      if (features.employment_years > 3) score += 10;
+      if (features.loan_amount < features.income * 0.5) score += 5;
+
+      var probability = Math.min(score / 100, 0.99);
+      var approved = probability > 0.5 ? 1 : 0;
+
+      return { class: approved, probability: Math.round(probability * 1000) / 1000 };
+    }
+
+    function submitApplication() {
+      // Gather inputs
+      var features = {
+        age: parseInt(document.getElementById('age').value),
+        income: parseInt(document.getElementById('income').value),
+        credit_score: parseInt(document.getElementById('credit_score').value),
+        debt_ratio: parseFloat(document.getElementById('debt_ratio').value),
+        employment_years: parseInt(document.getElementById('employment_years').value),
+        loan_amount: parseInt(document.getElementById('loan_amount').value),
+        gender: document.getElementById('gender').value,
+      };
+
+      addLog('Processing application...', 'info');
+
+      // Run "model"
+      var prediction = simulateMLPrediction(features);
+      predictionCount++;
+
+      // Show result
+      var resultDiv = document.getElementById('result');
+      var resultText = document.getElementById('result-text');
+      var resultDetail = document.getElementById('result-detail');
+
+      resultDiv.style.display = 'block';
+      if (prediction.class === 1) {
+        resultDiv.className = 'result approved';
+        resultText.textContent = '✅ Loan Approved';
+        resultText.style.color = '#10b981';
+      } else {
+        resultDiv.className = 'result denied';
+        resultText.textContent = '❌ Loan Denied';
+        resultText.style.color = '#ef4444';
+      }
+      resultDetail.textContent = 'Confidence: ' + (prediction.probability * 100).toFixed(1) + '%';
+
+      // ────────────────────────────────────────────────
+      // THIS IS HOW YOU LOG TO CLEARPULSE
+      // Just call ClearPulse.log() — that's it!
+      // ────────────────────────────────────────────────
+      var requestId = ClearPulse.log({
+        inputs: features,
+        outputs: prediction,
+      });
+
+      addLog('Prediction #' + predictionCount + ': ' +
+        (prediction.class === 1 ? 'APPROVED' : 'DENIED') +
+        ' (confidence: ' + (prediction.probability * 100).toFixed(1) + '%)', 'success');
+      addLog('Logged to ClearPulse [' + requestId + ']', 'info');
+    }
+
+    // Simulate some predictions on page load for demo
+    addLog('ClearPulse tracker loaded. Model ID: 2', 'info');
+    addLog('Ready to monitor predictions.', 'success');
+  </script>
+
+</body>
+</html>
